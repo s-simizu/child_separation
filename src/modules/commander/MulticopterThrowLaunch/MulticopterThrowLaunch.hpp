@@ -47,6 +47,8 @@
 #include <uORB/Subscription.hpp>
 #include <uORB/topics/vehicle_local_position.h>
 
+#include <drivers/drv_hrt.h>
+
 class MulticopterThrowLaunch : public ModuleParams
 {
 public:
@@ -83,9 +85,12 @@ private:
 
 	ThrowLaunchState _throw_launch_state{ThrowLaunchState::DISABLED};
 	matrix::Vector3f _last_velocity{};
+	hrt_abstime _fall_start_time{0};
 
 	DEFINE_PARAMETERS(
-		(ParamBool<px4::params::COM_THROW_EN>) _param_com_throw_en,
-		(ParamFloat<px4::params::COM_THROW_SPEED>) _param_com_throw_min_speed
+		(ParamBool<px4::params::COM_THROW_EN>)      _param_com_throw_en,
+		(ParamFloat<px4::params::COM_THROW_SPEED>)  _param_com_throw_min_speed,
+		(ParamFloat<px4::params::COM_THROW_VZ_MIN>) _param_com_throw_vz_min,
+		(ParamInt<px4::params::COM_THROW_FALL_T>)   _param_com_throw_fall_t
 	);
 };

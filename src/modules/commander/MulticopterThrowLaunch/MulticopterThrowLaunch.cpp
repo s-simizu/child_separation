@@ -34,6 +34,8 @@
 #include "MulticopterThrowLaunch.hpp"
 #include <px4_platform_common/events.h>
 
+using namespace time_literals;
+
 MulticopterThrowLaunch::MulticopterThrowLaunch(ModuleParams *parent) :
 	ModuleParams(parent)
 {}
@@ -52,6 +54,7 @@ void MulticopterThrowLaunch::update(const bool armed)
 		if (!armed && _throw_launch_state != ThrowLaunchState::IDLE) {
 			events::send(events::ID("mc_throw_launch_not_ready"), events::Log::Critical, "Disarmed, don't throw");
 			_throw_launch_state = ThrowLaunchState::IDLE;
+			_fall_start_time = 0;
 		}
 
 		switch (_throw_launch_state) {
@@ -72,9 +75,20 @@ void MulticopterThrowLaunch::update(const bool armed)
 			break;
 
 		case ThrowLaunchState::UNSAFE:
-			if (_last_velocity(2) > 0.f) {
-				PX4_INFO("Throw and fall detected, starting motors");
-				_throw_launch_state = ThrowLaunchState::FLYING;
+			if (_last_velocity(2) > _param_com_throw_vz_min.get()) {
+				if (_fall_start_time == 0) {
+					_fall_start_time = hrt_absolute_time();
+				}
+
+				if (hrt_elapsed_time(&_fall_start_time)
+				    >= (hrt_abstime)(_param_com_throw_fall_t.get() * 1_ms)) {
+					PX4_INFO("Throw and fall detected, starting motors");
+					_fall_start_time = 0;
+					_throw_launch_state = ThrowLaunchState::FLYING;
+				}
+
+			} else {
+				_fall_start_time = 0;
 			}
 
 			break;
@@ -88,5 +102,6 @@ void MulticopterThrowLaunch::update(const bool armed)
 	} else if (_throw_launch_state != ThrowLaunchState::DISABLED) {
 		// make sure everything is reset when the throw launch is disabled
 		_throw_launch_state = ThrowLaunchState::DISABLED;
+		_fall_start_time = 0;
 	}
 }

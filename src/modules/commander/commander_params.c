@@ -1032,6 +1032,41 @@ PARAM_DEFINE_INT32(COM_THROW_EN, 0);
 PARAM_DEFINE_FLOAT(COM_THROW_SPEED, 5);
 
 /**
+ * Minimum vertical fall speed to detect throw launch
+ *
+ * The vehicle is considered to be falling if the downward velocity (vz in NED)
+ * exceeds this value. Increase this to prevent accidental motor start due to
+ * small vertical fluctuations while carried by a parent aircraft.
+ *
+ * Set to 0 to use any positive downward velocity (original behavior).
+ *
+ * @group Commander
+ * @min 0
+ * @max 10
+ * @decimal 1
+ * @increment 0.1
+ * @unit m/s
+ */
+PARAM_DEFINE_FLOAT(COM_THROW_VZ_MIN, 0.f);
+
+/**
+ * Minimum duration of fall to detect throw launch
+ *
+ * The downward velocity must exceed COM_THROW_VZ_MIN continuously for this
+ * duration before motors are started. Prevents transient spikes from turbulence
+ * or vibration triggering motor start prematurely.
+ *
+ * Set to 0 to start motors immediately when fall is detected (original behavior).
+ *
+ * @group Commander
+ * @min 0
+ * @max 1000
+ * @increment 10
+ * @unit ms
+ */
+PARAM_DEFINE_INT32(COM_THROW_FALL_T, 0);
+
+/**
  * Remaining flight time low failsafe
  *
  * Action the system takes when the remaining flight time is below
